@@ -1,0 +1,17 @@
+# Normalize line endings to LF across text files
+* text=auto eol=lf
+
+# Explicit text types used in this repository
+*.css text eol=lf
+*.md text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Binary assets (e.g. README preview screenshots)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
