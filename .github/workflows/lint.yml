@@ -26,12 +26,31 @@ jobs:
         run: npm install --no-save stylelint stylelint-config-standard
 
       - name: Lint UserCSS files
-        run: npx stylelint "**/*.user.css" --allow-empty-input
+        id: stylelint
+        shell: bash
+        run: |
+          set +e
+          npx stylelint "**/*.user.css" --allow-empty-input > stylelint-output.txt 2>&1
+          EXIT_CODE=$?
+          set -e
+
+          cat stylelint-output.txt
+          echo "exit_code=${EXIT_CODE}" >> "$GITHUB_OUTPUT"
+
+          if [ "$EXIT_CODE" -eq 0 ]; then
+            echo "status=passed" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+            exit "$EXIT_CODE"
+          fi
 
       - name: Validate UserStyle metadata header
+        id: metadata
+        shell: bash
         run: |
           if [ ! -f gemini-ai.user.css ]; then
             echo "gemini-ai.user.css not found yet; skipping metadata check."
+            echo "status=skipped" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -45,9 +64,61 @@ jobs:
             "@preprocessor"
           )
 
+          : > metadata-errors.txt
           for token in "${required[@]}"; do
             if ! grep -Fq "$token" gemini-ai.user.css; then
               echo "::error file=gemini-ai.user.css::Missing required metadata entry: $token"
-              exit 1
+              echo "Missing required metadata entry: $token" >> metadata-errors.txt
             fi
           done
+
+          if [ -s metadata-errors.txt ]; then
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+            exit 1
+          else
+            echo "status=passed" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Write job summary
+        if: success() || failure()
+        shell: bash
+        env:
+          STYLELINT_STATUS: ${{ steps.stylelint.outputs.status || 'skipped' }}
+          STYLELINT_EXIT: ${{ steps.stylelint.outputs.exit_code || '-' }}
+          METADATA_STATUS: ${{ steps.metadata.outputs.status || 'skipped' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "## Lint Summary"
+            echo ""
+            echo "| Check | Status | Details |"
+            echo "| :--- | :--- | :--- |"
+            echo "| Stylelint (\`**/*.user.css\`) | \`${STYLELINT_STATUS}\` | exit code: \`${STYLELINT_EXIT}\` |"
+            echo "| UserStyle Metadata (\`gemini-ai.user.css\`) | \`${METADATA_STATUS}\` | required header tokens |"
+            echo ""
+            echo "- **Branch / Ref:** \`${{ github.ref_name }}\`"
+            echo "- **Commit:** \`${{ github.sha }}\`"
+            echo "- **Run:** [View workflow run](${RUN_URL})"
+
+            if [ "$STYLELINT_STATUS" = "failed" ] \vert{}\vert{} [ "$METADATA_STATUS" = "failed" ]; then
+              echo ""
+              echo "### Agent-Ready Error Context"
+              echo ""
+              echo '```text'
+              echo "Repository: ${{ github.repository }}"
+              echo "Branch: ${{ github.ref_name }}"
+              echo "Commit: ${{ github.sha }}"
+              echo "Workflow: Lint (${RUN_URL})"
+              if [ "$STYLELINT_STATUS" = "failed" ]; then
+                echo "Failed command: npx stylelint \"**/*.user.css\" --allow-empty-input (exit ${STYLELINT_EXIT})"
+                echo "--- Stylelint output ---"
+                head -n 100 stylelint-output.txt
+              fi
+              if [ "$METADATA_STATUS" = "failed" ]; then
+                echo "Failed check: Validate UserStyle metadata header"
+                echo "--- Metadata errors ---"
+                head -n 50 metadata-errors.txt
+              fi
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

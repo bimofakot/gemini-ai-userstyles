@@ -1,16 +1,14 @@
 name: Release
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "gemini-ai.user.css"
-      - "CHANGELOG.md"
+  workflow_run:
+    workflows: ["Lint"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -20,20 +18,36 @@ jobs:
   release:
     name: Tag & Publish Release
     runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
 
       - name: Read version and check existing tag
         id: meta
         shell: bash
         run: |
+          if [ ! -f gemini-ai.user.css ]; then
+            echo "::error::gemini-ai.user.css not found."
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+            echo "reason=gemini-ai.user.css not found" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
           VERSION=$(grep -oE '^@version[[:space:]]+[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' gemini-ai.user.css | awk '{print $2}' | head -n 1)
           if [ -z "$VERSION" ]; then
             echo "::error::Could not extract a valid SemVer @version from gemini-ai.user.css"
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+            echo "reason=Invalid or missing SemVer @version" >> "$GITHUB_OUTPUT"
             exit 1
           fi
 
@@ -43,9 +57,12 @@ jobs:
 
           if git rev-parse "$TAG" >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "status=skipped" >> "$GITHUB_OUTPUT"
+            echo "reason=Tag ${TAG} already exists" >> "$GITHUB_OUTPUT"
             echo "Tag ${TAG} already exists. Skipping release."
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "status=pending" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Extract release notes from CHANGELOG.md
@@ -62,12 +79,15 @@ jobs:
 
           if [ -s release-notes.md ]; then
             echo "has_notes=true" >> "$GITHUB_OUTPUT"
+            echo "source=CHANGELOG.md" >> "$GITHUB_OUTPUT"
           else
             echo "has_notes=false" >> "$GITHUB_OUTPUT"
+            echo "source=auto-generated" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Create and push Git tag
         if: steps.meta.outputs.exists == 'false'
+        id: tag
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
@@ -77,6 +97,7 @@ jobs:
 
       - name: Publish GitHub Release
         if: steps.meta.outputs.exists == 'false'
+        id: publish
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
@@ -86,3 +107,73 @@ jobs:
           prerelease: ${{ contains(steps.meta.outputs.version, '-') }}
           files: gemini-ai.user.css
           fail_on_unmatched_files: true
+
+      - name: Write job summary
+        if: success() || failure()
+        shell: bash
+        env:
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          VERSION: ${{ steps.meta.outputs.version || '-' }}
+          TAG: ${{ steps.meta.outputs.tag || '-' }}
+          META_EXISTS: ${{ steps.meta.outputs.exists || 'unknown' }}
+          META_REASON: ${{ steps.meta.outputs.reason || '' }}
+          NOTES_SOURCE: ${{ steps.notes.outputs.source || '-' }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome || 'skipped' }}
+          RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ steps.meta.outputs.tag }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$PUBLISH_OUTCOME" = "success" ]; then
+            FINAL_STATUS="published"
+          elif [ "$META_EXISTS" = "true" ]; then
+            FINAL_STATUS="skipped"
+          else
+            FINAL_STATUS="failed"
+          fi
+
+          {
+            echo "## Release Summary"
+            echo ""
+            echo "| Field | Value |"
+            echo "| :--- | :--- |"
+            echo "| Status | \`${FINAL_STATUS}\` |"
+            echo "| Version | \`${VERSION}\` |"
+            echo "| Tag | \`${TAG}\` |"
+            echo "| Commit | \`${TARGET_SHA}\` |"
+            echo "| Notes Source | \`${NOTES_SOURCE}\` |"
+            echo "| Asset | \`gemini-ai.user.css\` |"
+            if [ -n "$META_REASON" ]; then
+              echo "| Reason | ${META_REASON} |"
+            fi
+            if [ "$FINAL_STATUS" = "published" ]; then
+              echo "| Release | [View ${TAG}](${RELEASE_URL}) |"
+            fi
+            echo "| Run | [View workflow run](${RUN_URL}) |"
+
+            if [ "$FINAL_STATUS" = "published" ] && [ -s release-notes.md ]; then
+              echo ""
+              echo "<details>"
+              echo "<summary>Release notes preview</summary>"
+              echo ""
+              cat release-notes.md
+              echo ""
+              echo "</details>"
+            fi
+
+            if [ "$FINAL_STATUS" = "failed" ]; then
+              echo ""
+              echo "### Agent-Ready Error Context"
+              echo ""
+              echo '```text'
+              echo "Repository: ${{ github.repository }}"
+              echo "Branch: main"
+              echo "Commit: ${TARGET_SHA}"
+              echo "Workflow: Release (${RUN_URL})"
+              echo "Version: ${VERSION} \vert{} Tag:${TAG}"
+              echo "Tag step outcome: ${{ steps.tag.outcome || 'skipped' }}"
+              echo "Publish step outcome: ${PUBLISH_OUTCOME}"
+              if [ -n "$META_REASON" ]; then
+                echo "Reason: ${META_REASON}"
+              fi
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
