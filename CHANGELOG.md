@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-26
+
+### Fixed
+
+- Removed empty lines between CSS custom properties to satisfy Stylelint `custom-property-empty-line-before` in CI.
+- Fixed Google Search AI Mode (`udm=50`) `@-moz-document regexp()` so it matches the full query string URL instead of failing when parameters follow `udm=50`.
+- Forced `color-scheme: var(--colorMode) !important` on `:root, html, body` so Stylus Configure Light/Dark/Auto mode overrides host theme defaults reliably.
+- Scoped accent link colors to content containers instead of turning all sidebar navigation links bright blue, and harmonized the Gemini header bar and surface tokens.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

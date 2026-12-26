@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name           Gemini AI Userstyles
 @namespace      https://github.com/bimofakot/gemini-ai-userstyles
-@version        0.1.0
+@version        0.1.1
 @description    Clean Cool Slate custom theme with full Light/Dark controls for Google Gemini Web/PWA and Google Search AI Mode (udm=50).
 @author         bimofakot
 @homepageURL    https://github.com/bimofakot/gemini-ai-userstyles
@@ -19,7 +19,7 @@
 @var color lightCanvas          "Light: Canvas"           #f1f5f9
 @var color lightSidebar         "Light: Sidebar"          #e2e8f0
 @var color lightSurface         "Light: Surface"          #f8fafc
-@var color lightSurfaceElevated "Light: Surface elevated" #e2e6e9
+@var color lightSurfaceElevated "Light: Surface elevated" #e6edf5
 @var color lightBorder          "Light: Border"           #cbd5e1
 @var color lightText            "Light: Text primary"     #0f172a
 @var color lightMuted           "Light: Text muted"       #475569
@@ -29,7 +29,7 @@
 @var color darkCanvas           "Dark: Canvas"            #0f172a
 @var color darkSidebar          "Dark: Sidebar"           #0b1120
 @var color darkSurface          "Dark: Surface"           #1e293b
-@var color darkSurfaceElevated  "Dark: Surface elevated"  #25344a
+@var color darkSurfaceElevated  "Dark: Surface elevated"  #273549
 @var color darkBorder           "Dark: Border"            #334155
 @var color darkText             "Dark: Text primary"      #f1f5f9
 @var color darkMuted            "Dark: Text muted"        #94a3b8
@@ -38,9 +38,10 @@
 ==/UserStyle== */
 
 @-moz-document domain("gemini.google.com") {
-  :root {
-    color-scheme: var(--colorMode);
-
+  :root,
+  html,
+  body {
+    color-scheme: var(--colorMode) !important;
     /* Layer 1: Raw palette tokens mapped from Stylus @var */
     --cs-light-canvas: var(--lightCanvas);
     --cs-light-sidebar: var(--lightSidebar);
@@ -51,7 +52,6 @@
     --cs-light-muted: var(--lightMuted);
     --cs-light-accent: var(--lightAccent);
     --cs-light-on-accent: var(--lightOnAccent);
-
     --cs-dark-canvas: var(--darkCanvas);
     --cs-dark-sidebar: var(--darkSidebar);
     --cs-dark-surface: var(--darkSurface);
@@ -61,7 +61,6 @@
     --cs-dark-muted: var(--darkMuted);
     --cs-dark-accent: var(--darkAccent);
     --cs-dark-on-accent: var(--darkOnAccent);
-
     /* Layer 2: Semantic tokens */
     --cs-canvas: light-dark(var(--cs-light-canvas), var(--cs-dark-canvas));
     --cs-sidebar: light-dark(var(--cs-light-sidebar), var(--cs-dark-sidebar));
@@ -72,7 +71,6 @@
     --cs-text-muted: light-dark(var(--cs-light-muted), var(--cs-dark-muted));
     --cs-accent: light-dark(var(--cs-light-accent), var(--cs-dark-accent));
     --cs-on-accent: light-dark(var(--cs-light-on-accent), var(--cs-dark-on-accent));
-
     /* Layer 3: Google Material 3 & Gemini surface token overrides */
     --gem-sys-color--surface: var(--cs-canvas);
     --gem-sys-color--surface-dim: var(--cs-sidebar);
@@ -88,7 +86,6 @@
     --gem-sys-color--outline-variant: var(--cs-border);
     --gem-sys-color--primary: var(--cs-accent);
     --gem-sys-color--on-primary: var(--cs-on-accent);
-
     --gm3-sys-color-background: var(--cs-canvas);
     --gm3-sys-color-surface: var(--cs-canvas);
     --gm3-sys-color-surface-container-lowest: var(--cs-sidebar);
@@ -102,11 +99,12 @@
     --gm3-sys-color-outline-variant: var(--cs-border);
     --gm3-sys-color-primary: var(--cs-accent);
     --gm3-sys-color-on-primary: var(--cs-on-accent);
-
     --bard-color-synthetic--chat-window-surface: var(--cs-canvas);
     --bard-color-main-background: var(--cs-canvas);
     --bard-color-surface-container: var(--cs-surface);
     --bard-color-sidenav-background-desktop: var(--cs-sidebar);
+    --bard-color-header-background: var(--cs-canvas);
+    --bard-color-zero-state-prompt-chip-background: var(--cs-surface);
   }
 
   html,
@@ -119,10 +117,29 @@
 
   bard-sidenav,
   side-navigation-content,
-  header,
   nav {
     background-color: var(--cs-sidebar) !important;
     border-color: var(--cs-border) !important;
+    color: var(--cs-text) !important;
+  }
+
+  bard-sidenav a,
+  side-navigation-content a,
+  nav a {
+    color: var(--cs-text) !important;
+  }
+
+  bard-sidenav a:hover,
+  side-navigation-content a:hover,
+  nav a:hover {
+    background-color: var(--cs-surface-elevated) !important;
+  }
+
+  header,
+  .top-bar-actions {
+    background-color: var(--cs-canvas) !important;
+    border-color: var(--cs-border) !important;
+    color: var(--cs-text) !important;
   }
 
   main,
@@ -133,6 +150,7 @@
   }
 
   input-container,
+  .input-area-container,
   rich-textarea,
   textarea,
   [role="textbox"] {
@@ -158,15 +176,16 @@
     color: var(--cs-text) !important;
   }
 
+  model-response a,
+  message-content a {
+    color: var(--cs-accent) !important;
+  }
+
   pre,
   code {
     background-color: var(--cs-surface) !important;
     border-color: var(--cs-border) !important;
     color: var(--cs-text) !important;
-  }
-
-  a {
-    color: var(--cs-accent) !important;
   }
 
   hr {
@@ -191,10 +210,11 @@
   }
 }
 
-@-moz-document regexp("https?://www\\.google\\.(com|co\\.id)/search\\?([^#]*&)?udm=50(&|#|$)") {
-  :root {
-    color-scheme: var(--colorMode);
-
+@-moz-document regexp("https?://www\\.google\\.(com|co\\.id)/search\\?.*\\budm=50\\b.*") {
+  :root,
+  html,
+  body {
+    color-scheme: var(--colorMode) !important;
     /* Layer 1: Raw palette tokens mapped from Stylus @var */
     --cs-light-canvas: var(--lightCanvas);
     --cs-light-sidebar: var(--lightSidebar);
@@ -205,7 +225,6 @@
     --cs-light-muted: var(--lightMuted);
     --cs-light-accent: var(--lightAccent);
     --cs-light-on-accent: var(--lightOnAccent);
-
     --cs-dark-canvas: var(--darkCanvas);
     --cs-dark-sidebar: var(--darkSidebar);
     --cs-dark-surface: var(--darkSurface);
@@ -215,7 +234,6 @@
     --cs-dark-muted: var(--darkMuted);
     --cs-dark-accent: var(--darkAccent);
     --cs-dark-on-accent: var(--darkOnAccent);
-
     /* Layer 2: Semantic tokens */
     --cs-canvas: light-dark(var(--cs-light-canvas), var(--cs-dark-canvas));
     --cs-sidebar: light-dark(var(--cs-light-sidebar), var(--cs-dark-sidebar));
@@ -242,12 +260,21 @@
   [role="navigation"] {
     background-color: var(--cs-sidebar) !important;
     border-color: var(--cs-border) !important;
+    color: var(--cs-text) !important;
+  }
+
+  [role="navigation"] a {
+    color: var(--cs-text) !important;
   }
 
   main,
   [role="main"] {
     background-color: var(--cs-canvas) !important;
     color: var(--cs-text) !important;
+  }
+
+  [role="main"] a {
+    color: var(--cs-accent) !important;
   }
 
   form,
@@ -272,10 +299,6 @@
     background-color: var(--cs-surface) !important;
     border-color: var(--cs-border) !important;
     color: var(--cs-text) !important;
-  }
-
-  a {
-    color: var(--cs-accent) !important;
   }
 
   hr {
