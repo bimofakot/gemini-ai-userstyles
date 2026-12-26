@@ -1,0 +1,53 @@
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - name: Install Stylelint
+        run: npm install --no-save stylelint stylelint-config-standard
+
+      - name: Lint UserCSS files
+        run: npx stylelint "**/*.user.css" --allow-empty-input
+
+      - name: Validate UserStyle metadata header
+        run: |
+          if [ ! -f gemini-ai.user.css ]; then
+            echo "gemini-ai.user.css not found yet; skipping metadata check."
+            exit 0
+          fi
+
+          required=(
+            "/* ==UserStyle=="
+            "==/UserStyle== */"
+            "@name"
+            "@namespace"
+            "@version"
+            "@license"
+            "@preprocessor"
+          )
+
+          for token in "${required[@]}"; do
+            if ! grep -Fq "$token" gemini-ai.user.css; then
+              echo "::error file=gemini-ai.user.css::Missing required metadata entry: $token"
+              exit 1
+            fi
+          done
