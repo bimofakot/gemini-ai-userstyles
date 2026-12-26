@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name           Gemini AI Userstyles
 @namespace      https://github.com/bimofakot/gemini-ai-userstyles
-@version        0.1.1
+@version        0.1.2
 @description    Clean Cool Slate custom theme with full Light/Dark controls for Google Gemini Web/PWA and Google Search AI Mode (udm=50).
 @author         bimofakot
 @homepageURL    https://github.com/bimofakot/gemini-ai-userstyles
@@ -42,6 +42,7 @@
   html,
   body {
     color-scheme: var(--colorMode) !important;
+
     /* Layer 1: Raw palette tokens mapped from Stylus @var */
     --cs-light-canvas: var(--lightCanvas);
     --cs-light-sidebar: var(--lightSidebar);
@@ -61,6 +62,7 @@
     --cs-dark-muted: var(--darkMuted);
     --cs-dark-accent: var(--darkAccent);
     --cs-dark-on-accent: var(--darkOnAccent);
+
     /* Layer 2: Semantic tokens */
     --cs-canvas: light-dark(var(--cs-light-canvas), var(--cs-dark-canvas));
     --cs-sidebar: light-dark(var(--cs-light-sidebar), var(--cs-dark-sidebar));
@@ -71,6 +73,7 @@
     --cs-text-muted: light-dark(var(--cs-light-muted), var(--cs-dark-muted));
     --cs-accent: light-dark(var(--cs-light-accent), var(--cs-dark-accent));
     --cs-on-accent: light-dark(var(--cs-light-on-accent), var(--cs-dark-on-accent));
+
     /* Layer 3: Google Material 3 & Gemini surface token overrides */
     --gem-sys-color--surface: var(--cs-canvas);
     --gem-sys-color--surface-dim: var(--cs-sidebar);
@@ -215,6 +218,7 @@
   html,
   body {
     color-scheme: var(--colorMode) !important;
+
     /* Layer 1: Raw palette tokens mapped from Stylus @var */
     --cs-light-canvas: var(--lightCanvas);
     --cs-light-sidebar: var(--lightSidebar);
@@ -234,6 +238,7 @@
     --cs-dark-muted: var(--darkMuted);
     --cs-dark-accent: var(--darkAccent);
     --cs-dark-on-accent: var(--darkOnAccent);
+    
     /* Layer 2: Semantic tokens */
     --cs-canvas: light-dark(var(--cs-light-canvas), var(--cs-dark-canvas));
     --cs-sidebar: light-dark(var(--cs-light-sidebar), var(--cs-dark-sidebar));

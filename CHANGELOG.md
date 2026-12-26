@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+ 
+## [0.1.2] - 2026-12-26
+
+### Changed
+
+- Gated `.github/workflows/release.yml` on the `Lint` workflow completing successfully on `main` (`workflow_run`) with tag/non-release skip guards and isolated `contents: write` permissions.
+- Added `$GITHUB_STEP_SUMMARY` tables and copy-ready agent error context blocks to both `Lint` and `Release` workflows.
+
+### Fixed
+
+- Added blank lines before section layer comments in `gemini-ai.user.css` to satisfy Stylelint `comment-empty-line-before` alongside `custom-property-empty-line-before`.
 
 ## [0.1.1] - 2026-12-26
 
